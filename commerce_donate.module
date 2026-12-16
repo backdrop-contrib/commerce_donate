@@ -158,3 +158,40 @@ function commerce_donate_commerce_checkout_pane_info() {
   return $checkout_panes;
 }
 
+/**
+ * Implements hook_form_FORM_ID_alter() for commerce_checkout_pane_settings_form.
+ *
+ * Backdrop Commerce saves checkout pane settings to commerce_checkout.settings,
+ * so add submit handlers that store the donation pane's settings in this
+ * module's own config instead.
+ */
+function commerce_donate_form_commerce_checkout_pane_settings_form_alter(&$form, &$form_state) {
+  if ($form['checkout_pane']['#value']['pane_id'] == 'checkout_donate') {
+    $form['submit']['#submit'][] = 'commerce_donate_checkout_pane_settings_form_save_submit';
+    $form['reset']['#submit'][] = 'commerce_donate_checkout_pane_settings_form_reset_submit';
+  }
+}
+
+/**
+ * Submit handler for the donation checkout pane settings form's save button.
+ */
+function commerce_donate_checkout_pane_settings_form_save_submit($form, &$form_state) {
+  $config = config('commerce_donate.settings');
+  foreach (element_children($form['settings']) as $key) {
+    if (isset($form_state['values'][$key])) {
+      $config->set($key, $form_state['values'][$key]);
+    }
+    // Remove the copy that Commerce saved in its own config.
+    config_clear('commerce_checkout.settings', $key);
+  }
+  $config->save();
+}
+
+/**
+ * Submit handler for the donation checkout pane settings form's reset button.
+ */
+function commerce_donate_checkout_pane_settings_form_reset_submit($form, &$form_state) {
+  config('commerce_donate.settings')->delete();
+  config_install_default_config('commerce_donate', 'commerce_donate.settings');
+}
+
