@@ -62,7 +62,7 @@ A: First you need to create a donation product at Administration » Store »
 
 ## Current Maintainers
 
-* Seeking
+* [Eli Lisseck](https://github.com/elisseck)
 
 ## Credit
 
