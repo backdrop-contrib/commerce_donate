@@ -10,6 +10,8 @@
  * Implements hook_install().
  */
 function commerce_donate_install() {
+   _commerce_donate_create_node_type();
+
   module_load_include('inc', 'commerce_donate', 'includes/commerce_donate.field');
   if ($fields = commerce_donate_get_fields()) {
     field_info_cache_clear();
@@ -38,6 +40,29 @@ function commerce_donate_install() {
 }
 
 /**
+ * Creates the donation content type, if it does not exist yet.
+ *
+ * Backdrop does not use hook_node_info(), so the content type is created as an
+ * ordinary node type. This matches what Backdrop's upgrade from Drupal 7 does
+ * with the content type that hook_node_info() provided there.
+ */
+function _commerce_donate_create_node_type() {
+  if (node_type_load('donation')) {
+    return;
+  }
+  $type = array(
+    'type' => 'donation',
+    'name' => t('Donation'),
+    'base' => 'node_content',
+    'description' => t('Backdrop Commerce donation product'),
+    'has_title' => TRUE,
+    'title_label' => t('Title'),
+    'is_new' => TRUE,
+  );
+  node_type_save($type);
+}
+
+/**
  * Implements hook_update_last_removed().
  */
 function commerce_donate_update_last_removed() {
@@ -63,3 +88,11 @@ function commerce_donate_update_1000() {
   update_variable_del('commerce_donate_checkout_pane_donate_amounts');
 }
 
+/**
+ * Create the donation content type, which Backdrop did not create from
+ * hook_node_info().
+ */
+function commerce_donate_update_1002() {
+  _commerce_donate_create_node_type();
+  state_set('menu_rebuild_needed', TRUE);
+}
