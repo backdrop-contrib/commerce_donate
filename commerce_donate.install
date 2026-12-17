@@ -63,3 +63,29 @@ function commerce_donate_update_1000() {
   update_variable_del('commerce_donate_checkout_pane_donate_amounts');
 }
 
+/**
+ * Move the donation amount field's cart settings to where Backdrop Commerce
+ * reads them, so the field is shown on the Add to Cart form and checkout pane.
+ */
+function commerce_donate_update_1001() {
+  $instances = field_read_instances(array(
+    'entity_type' => 'commerce_line_item',
+    'field_name' => 'commerce_donate_amount',
+  ));
+  foreach ($instances as $instance) {
+    if (isset($instance['settings']['commerce_cart_settings'])) {
+      continue;
+    }
+    // Sites upgraded from Drupal 7 have the settings at the top level of the
+    // instance. Sites that installed the module on Backdrop have none at all.
+    if (isset($instance['commerce_cart_settings'])) {
+      $instance['settings']['commerce_cart_settings'] = $instance['commerce_cart_settings'];
+      unset($instance['commerce_cart_settings']);
+    }
+    else {
+      $instance['settings']['commerce_cart_settings'] = array('field_access' => 1);
+    }
+    field_update_instance($instance);
+  }
+}
+

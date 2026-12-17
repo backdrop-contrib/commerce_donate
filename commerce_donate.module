@@ -99,10 +99,10 @@ function commerce_donate_commerce_donate_line_item_configuration($line_item_type
       'bundle' => $type,
       'label' => t('Amount'),
       'required' => TRUE,
-      'commerce_cart_settings' => array('field_access' => 1),
       'settings' => array(
         'prefix' => '€',
         'min' => 1,
+        'commerce_cart_settings' => array('field_access' => 1),
       ),
 
       'widget' => array(
@@ -128,6 +128,24 @@ function commerce_donate_commerce_donate_line_item_configuration($line_item_type
       ),
     );
     field_create_instance($instance);
+  }
+}
+
+/**
+ * Implements hook_commerce_cart_product_comparison_properties_alter().
+ *
+ * Backdrop Commerce only compares fields with the cart settings at the top
+ * level of the instance, where Drupal 7 stored them, but reads them from the
+ * instance settings everywhere else. Compare the donation amount, so donations
+ * of different amounts are not combined into one line item.
+ */
+function commerce_donate_commerce_cart_product_comparison_properties_alter(&$comparison_properties, $line_item) {
+  $instance = field_info_instance('commerce_line_item', 'commerce_donate_amount', $line_item->type);
+  if ($instance && !in_array('commerce_donate_amount', $comparison_properties)) {
+    $settings = commerce_cart_field_instance_access_settings($instance);
+    if (!empty($settings['field_access'])) {
+      $comparison_properties[] = 'commerce_donate_amount';
+    }
   }
 }
 
